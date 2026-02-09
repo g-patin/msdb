@@ -73,7 +73,6 @@ def register_db_name(db_name:Optional[str] = None, db_path:Optional[str] = None,
 
 
     def add_new_db(name,path):
-        
         # check whether the path folder is valid
         if not Path(path).exists():
             with button_record_output:
@@ -161,7 +160,7 @@ def create_db(db_name:Optional[str] = None, path_folder:Optional[str] = None, wi
     )
 
     recording = ipw.Button(
-        description='Create databases',
+        description='Create database',
         disabled=False,
         button_style='', # 'success', 'info', 'warning', 'danger' or ''
         tooltip='Click me',            
@@ -210,6 +209,15 @@ def create_db(db_name:Optional[str] = None, path_folder:Optional[str] = None, wi
         with open(path_folder / 'devices.txt', 'w') as f:
             f.write('Id,name,description,process_function\n')
                 
+        with open(path_folder / 'lamps.txt', 'w') as f:
+            f.write('ID,description\n')  
+
+        with open(path_folder / 'filters.txt', 'w') as f:
+            f.write('ID,description\n')  
+
+        with open(path_folder / 'fibers.txt', 'w') as f:
+            f.write('ID,description\n')  
+        
         with open(path_folder / 'white_standards.txt', 'w') as f:
             f.write('ID,description\n')            
 
@@ -299,7 +307,7 @@ def create_db(db_name:Optional[str] = None, path_folder:Optional[str] = None, wi
                     
             # Print output messages
             with button_record_output:
-                print(f'The database {wg_name_db.value} was created and recorded in the db_config.json file.')
+                print(f'The database {wg_name_db.value} was created and recorded in the db_config.json file of the msdb package.')
                 print(f'The database files have been created in the following folder: {wg_path_folder.value}')
 
             
@@ -844,6 +852,174 @@ class DB:
         display(ipw.HBox([recording, button_record_output]))       
     
     
+    def add_fibers(self):
+        """Record a new fiber in the fibers.txt file
+
+        Returns
+        -------
+        ipywidgets
+            fill in the ID and description of the fiber to be registered. 
+        """
+        
+
+        # Function to get the existing fibers ID from the file
+        def get_existing_fibers():
+            try:
+                df_fibers = self.get_fibers()
+                existing_fibers = df_fibers['ID'].values                
+                return existing_fibers
+            except FileNotFoundError:
+                # If the file does not exist, return an empty set
+                return set()
+            
+        # Function to update the text file if the ID is unique
+        def update_text_file(ID, description):
+            # Check if the ID already exists
+            existing_fibers = get_existing_fibers()
+                        
+            if ID in existing_fibers:
+                print(f"ID '{ID}' already exists. Please use a different ID.")
+            else:
+                df_fibers = self.get_fibers()
+                df_fibers = pd.concat([df_fibers, pd.DataFrame(data=[ID,description], index=['ID','description']).T])
+                df_fibers = df_fibers.sort_values(by='ID')
+                df_fibers.to_csv(self.folder_db/'fibers.txt',index=False)
+               
+                print(f"Added: {ID} : {description}")
+
+        # Define ipython widgets
+        wg_ID = ipw.Text(        
+            value='',
+            placeholder='Enter an ID',
+            description='ID', 
+            layout=Layout(width="40%", height="30px"),
+            style=style,              
+        )
+
+        wg_description = ipw.Text(        
+            value='',
+            placeholder='Enter a brief description',
+            description='Description', 
+            layout=Layout(width="40%", height="30px"),
+            style=style,            
+        )
+
+        recording = ipw.Button(
+            description='Record fiber',
+            disabled=False,
+            button_style='', # 'success', 'info', 'warning', 'danger' or ''
+            tooltip='Click me',            
+        )
+
+        button_record_output = ipw.Output()
+
+        def button_record_pressed(b):
+            """
+            Save the fiber info in the fibers.txt file.
+            """
+
+            button_record_output.clear_output(wait=True)
+
+            id = wg_ID.value.strip()            
+            description = wg_description.value.strip()
+
+            with button_record_output:
+
+                if id and description: # ensure all fields are filled
+                    update_text_file(id, description)
+                else:                    
+                    print("Please enter all fields (ID, description)")
+
+        recording.on_click(button_record_pressed)
+
+        display(wg_ID,wg_description)
+        display(ipw.HBox([recording, button_record_output]))
+    
+    
+    def add_filters(self):
+        """Record a new filter in the filters.txt file
+
+        Returns
+        -------
+        ipywidgets
+            fill in the ID and description of the filter to be registered. 
+        """
+        
+
+        # Function to get the existing filters ID from the file
+        def get_existing_filters():
+            try:
+                df_filters = self.get_filters()
+                existing_filters = df_filters['ID'].values                
+                return existing_filters
+            except FileNotFoundError:
+                # If the file does not exist, return an empty set
+                return set()
+            
+        # Function to update the text file if the ID is unique
+        def update_text_file(ID, description):
+            # Check if the ID already exists
+            existing_filters = get_existing_filters()
+                        
+            if ID in existing_filters:
+                print(f"ID '{ID}' already exists. Please use a different ID.")
+            else:
+                df_filters = self.get_filters()
+                df_filters = pd.concat([df_filters, pd.DataFrame(data=[ID,description], index=['ID','description']).T])
+                df_filters = df_filters.sort_values(by='ID')
+                df_filters.to_csv(self.folder_db/'filters.txt',index=False)
+               
+                print(f"Added: {ID} : {description}")
+
+        # Define ipython widgets
+        wg_ID = ipw.Text(        
+            value='',
+            placeholder='Enter an ID',
+            description='ID', 
+            layout=Layout(width="40%", height="30px"),
+            style=style,              
+        )
+
+        wg_description = ipw.Text(        
+            value='',
+            placeholder='Enter a brief description',
+            description='Description', 
+            layout=Layout(width="40%", height="30px"),
+            style=style,            
+        )
+
+        recording = ipw.Button(
+            description='Record filter',
+            disabled=False,
+            button_style='', # 'success', 'info', 'warning', 'danger' or ''
+            tooltip='Click me',            
+        )
+
+        button_record_output = ipw.Output()
+
+        def button_record_pressed(b):
+            """
+            Save the filter info in the filters.txt file.
+            """
+
+            button_record_output.clear_output(wait=True)
+
+            id = wg_ID.value.strip()            
+            description = wg_description.value.strip()
+
+            with button_record_output:
+
+                if id and description: # ensure all fields are filled
+                    update_text_file(id, description)
+                else:                    
+                    print("Please enter all fields (ID, description)")
+
+        recording.on_click(button_record_pressed)
+
+        display(wg_ID,wg_description)
+        display(ipw.HBox([recording, button_record_output]))
+    
+    
     def add_lamps(self):
         """Record a new lamp in the lamps.txt file
 
@@ -928,7 +1104,7 @@ class DB:
         display(ipw.HBox([recording, button_record_output]))
     
     
-    def add_materials(self, name:Optional[str] = None):
+    def add_materials(self, name:Optional[str] = None, letter_case:Optional[str] = None):
         """Register a new object material.
 
         Parameters
@@ -936,6 +1112,13 @@ class DB:
         name : Optional[str], optional
             Name of the material, by default None
             When None, the ipywidget text will be empty and you will have to fill it.
+
+        letter_case : Optional[str], optional
+            Name of the material, by default None
+            When None, the word is being save as written.
+            When 'lower', it lowers each character of the word.
+            When 'lower_first', it only lowers the first character.       
+        
 
         Returns
         -------
@@ -979,7 +1162,16 @@ class DB:
                 print(f'The material "{new_value}" has already been registered.')
 
             else:
-                existing_materials.append(str(new_value).lower())         
+                if letter_case == 'lower':
+                    new_value = str(new_value).lower()
+
+                elif letter_case == 'lower_first':
+                    new_value = str(new_value)[:1].lower() + str(new_value)[1:]
+
+                else:
+                    new_value = str(new_value)
+
+                existing_materials.append(new_value)         
                 existing_materials = sorted(existing_materials)
                 
                 with open(databases_folder / materials_filename, 'w') as f:
@@ -1423,7 +1615,7 @@ class DB:
                     index=[0] 
                     ) 
 
-
+                
                 if object_creator1.value not in creators:
 
                     creator_surname = object_creator1.value.split(',')[0].strip()
@@ -1436,7 +1628,8 @@ class DB:
                     df_creators = pd.concat([df_creators, pd.DataFrame(data=[creator_surname,creator_name], index=['surname','name']).T])
                     df_creators.to_csv(self.folder_db / 'object_creators.txt', index=False)
                                
-                if object_creator2.value not in creators:
+                if object_creator2.value != '' and object_creator2.value not in creators:
+                
 
                     creator_surname = object_creator2.value.split(',')[0].strip()
                     try:
@@ -1447,7 +1640,8 @@ class DB:
                     df_creators = pd.read_csv(self.folder_db / 'object_creators.txt')
                     df_creators = pd.concat([df_creators, pd.DataFrame(data=[creator_surname,creator_name], index=['surname','name']).T])
                     df_creators.to_csv(self.folder_db / 'object_creators.txt', index=False)
-
+                
+                
 
                 if object_type.value not in types:
                     types.append(str(object_type.value))
@@ -1565,20 +1759,7 @@ class DB:
 
 
     def add_projects(self, project_id:Optional[str] = None):
-        """Add a new project in the projects_info.csv file
-
-        Parameters
-        ----------
-        project_id : Optional[str], optional
-            ID number of the new project, by default None
-
-
-        Returns
-        -------
-        ipywidgets
-            It returns several ipywidgets inside which one can enter the information related to the project.
-        
-        """
+        """Add a new project in the projects_info.csv file"""
 
         db_projects = self.get_projects()
         existing_columns = list(db_projects.columns)
@@ -1863,11 +2044,6 @@ class DB:
     def add_types(self, name:Optional[str] = None):
         """Register a new object type.
 
-        Parameters
-        ----------
-        name : Optional[str], optional
-            name of the object type, by default None
-
         Returns
         -------
         ipywdigets
@@ -2097,6 +2273,42 @@ class DB:
             return
 
 
+    def get_filters(self):
+        """Retrieve the registered filters.
+
+        Returns
+        -------
+        pandas dataframe
+            It returns the ID and description of the filters inside a two-columns dataframe.
+        """
+
+        if (Path(self.folder_db) / 'filters.txt').exists():
+            df_filters = pd.read_csv(Path(self.folder_db) / 'filters.txt')
+            return df_filters
+        
+        else:
+            print(f'The file {Path(self.folder_db) / "filters.txt"} is not existing. Make sure to create one by running the function "create_DB" from the microfading package.')
+            return  
+    
+    
+    def get_fibers(self):
+        """Retrieve the registered fibers.
+
+        Returns
+        -------
+        pandas dataframe
+            It returns the ID and description of the fibers inside a two-columns dataframe.
+        """
+
+        if (Path(self.folder_db) / 'fibers.txt').exists():
+            df_fibers = pd.read_csv(Path(self.folder_db) / 'fibers.txt')
+            return df_fibers
+        
+        else:
+            print(f'The file {Path(self.folder_db) / "fibers.txt"} is not existing. Make sure to create one by running the function "create_DB" from the microfading package.')
+            return  
+
+    
     def get_lamps(self):
         """Retrieve the registered lamps.
 
