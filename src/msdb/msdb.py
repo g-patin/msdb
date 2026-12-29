@@ -213,7 +213,7 @@ def create_db(db_name:Optional[str] = None, path_folder:Optional[str] = None, wi
             f.write('ID,brand,model')  
 
         with open(path_folder / 'filters.txt', 'w') as f:
-            f.write('ID,description\n')  
+            f.write('ID,brand,model,dimensions_mm,category')  
 
         with open(path_folder / 'fibers.txt', 'w') as f:
             f.write('ID,brand,model,length_m,coreDiameter_um')  
@@ -966,7 +966,7 @@ class DB:
                 return set()
             
         # Function to update the text file if the ID is unique
-        def update_text_file(ID, description):
+        def update_text_file(ID,brand,model,dimensions,category):
             # Check if the ID already exists
             existing_filters = get_existing_filters()
                         
@@ -974,11 +974,11 @@ class DB:
                 print(f"ID '{ID}' already exists. Please use a different ID.")
             else:
                 df_filters = self.get_filters()
-                df_filters = pd.concat([df_filters, pd.DataFrame(data=[ID,description], index=['ID','description']).T])
+                df_filters = pd.concat([df_filters, pd.DataFrame(data=[ID,brand,model,dimensions,category], index=['ID','brand','model','dimensions_mm','category']).T])
                 df_filters = df_filters.sort_values(by='ID')
                 df_filters.to_csv(self.folder_db/'filters.txt',index=False)
                
-                print(f"Added: {ID} : {description}")
+                print(f"Added: {ID} : {brand} - {model}")
 
         # Define ipython widgets
         wg_ID = ipw.Text(        
@@ -989,10 +989,34 @@ class DB:
             style=style,              
         )
 
-        wg_description = ipw.Text(        
+        wg_brand = ipw.Text(        
             value='',
-            placeholder='Enter a brief description',
-            description='Description', 
+            placeholder='Enter a brand or a company',
+            description='Brand', 
+            layout=Layout(width="40%", height="30px"),
+            style=style,            
+        )
+
+        wg_model = ipw.Text(        
+            value='',
+            placeholder='Enter a model or a cat. no.',
+            description='Model', 
+            layout=Layout(width="40%", height="30px"),
+            style=style,            
+        )
+
+        wg_dimensions = ipw.Text(        
+            value='',
+            placeholder='Enter the filter in dimensions in mm',
+            description='Dimensions', 
+            layout=Layout(width="40%", height="30px"),
+            style=style,            
+        )
+
+        wg_category = ipw.Combobox(        
+            value='unknown',
+            options=('unknown','bandpass','dichroic','longpass','mirror','neutral density','shortpass'),
+            description='Category', 
             layout=Layout(width="40%", height="30px"),
             style=style,            
         )
@@ -1014,18 +1038,21 @@ class DB:
             button_record_output.clear_output(wait=True)
 
             id = wg_ID.value.strip()            
-            description = wg_description.value.strip()
+            brand = wg_brand.value.strip()
+            model = wg_model.value.strip()
+            dimensions = wg_dimensions.value.strip()
+            category = wg_category.value.strip()
 
             with button_record_output:
 
-                if id and description: # ensure all fields are filled
-                    update_text_file(id, description)
+                if id: # ensure the ID field is filled in 
+                    update_text_file(id,brand,model,dimensions,category)
                 else:                    
-                    print("Please enter all fields (ID, description)")
+                    print("Please enter an ID number")
 
         recording.on_click(button_record_pressed)
 
-        display(wg_ID,wg_description)
+        display(wg_ID,wg_brand,wg_model,wg_dimensions,wg_category)
         display(ipw.HBox([recording, button_record_output]))
     
     
@@ -3007,7 +3034,7 @@ class DB:
         
         def button_delete_pressed(b):
             """
-            Delete the institution info in the institutions.txt file.
+            Delete the device info in the devices.txt file.
             """
 
             button_delete_output.clear_output(wait=True)
@@ -3030,6 +3057,69 @@ class DB:
         # Display the widgets
         display(wg_devices)
         display(ipw.HBox([deleting, button_delete_output]))  
+
+    
+    def delete_filters(self, ID:Optional[str] = None):
+        """Remove filters from the database file.
+
+        Parameters
+        ----------
+        ID : Optional[str,list], optional
+            ID of the devices, by default None
+        """
+
+        filters_ID = list(self.get_filters()['ID'])
+
+        if ID == None:
+            ID = [filters_ID[0]]
+
+        elif isinstance(ID,str):
+            ID = [ID]
+
+     
+        wg_filters = ipw.SelectMultiple(        
+            value=ID,
+            options=  filters_ID,
+            description='filters ID', 
+            rows=10            
+        )
+
+
+        deleting = ipw.Button(
+            description='Delete filters',
+            disabled=False,
+            button_style='', # 'success', 'info', 'warning', 'danger' or ''
+            tooltip='Click me',            
+        )        
+            
+        button_delete_output = ipw.Output()
+
+        
+        def button_delete_pressed(b):
+            """
+            Delete the filter info in the filters.txt file.
+            """
+
+            button_delete_output.clear_output(wait=True)
+            
+            filters_filename = 'filters.txt'
+            df_filters = self.get_filters()
+
+            for id in list(wg_filters.value):
+                df_filters = df_filters.drop(df_filters[df_filters['ID'] == id].index)
+
+            df_filters.to_csv(self.folder_db / filters_filename, index=False)
+
+            with button_delete_output:
+                print(f'Filters deleted: {wg_filters.value}')
+
+
+        # Link the widget button to the function
+        deleting.on_click(button_delete_pressed)
+
+        # Display the widgets
+        display(wg_filters)
+        display(ipw.HBox([deleting, button_delete_output])) 
 
 
     def delete_institutions(self, acronym:Optional[str] = None):
