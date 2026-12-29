@@ -207,19 +207,19 @@ def create_db(db_name:Optional[str] = None, path_folder:Optional[str] = None, wi
             f.write("XRF\n")
                         
         with open(path_folder / 'devices.txt', 'w') as f:
-            f.write('Id,name,description,process_function\n')
+            f.write('Id,name,brand,model')
                 
         with open(path_folder / 'lamps.txt', 'w') as f:
-            f.write('ID,description\n')  
+            f.write('ID,brand,model')  
 
         with open(path_folder / 'filters.txt', 'w') as f:
             f.write('ID,description\n')  
 
         with open(path_folder / 'fibers.txt', 'w') as f:
-            f.write('ID,description\n')  
+            f.write('ID,brand,model,length_m,coreDiameter_um')  
         
         with open(path_folder / 'white_standards.txt', 'w') as f:
-            f.write('ID,description\n')            
+            f.write('ID,brand,model')            
 
         with open(path_folder / 'object_creators.txt', 'w') as f:
             f.write('surname,name')
@@ -696,7 +696,7 @@ class DB:
         """
 
         # Function to update the text file if the initials are unique
-        def update_text_file(id, name, description):  
+        def update_text_file(id, name, brand, model):  
 
             df_devices = self.get_devices()
 
@@ -707,7 +707,7 @@ class DB:
                 print(df_devices[df_devices['ID'] == id])  
                         
             else:
-                df_devices = pd.concat([df_devices, pd.DataFrame(data=[id,name,description], index=['ID','name','description']).T])
+                df_devices = pd.concat([df_devices, pd.DataFrame(data=[id,name,brand,model], index=['ID','name','brand','model']).T])
                 df_devices = df_devices.sort_values(by='ID')
                 df_devices.to_csv(self.folder_db / 'devices.txt',index=False)
                 
@@ -730,10 +730,18 @@ class DB:
             layout=Layout(width="40%", height="30px")             
         )
 
-        wg_description = ipw.Text(        
+        wg_brand = ipw.Text(        
             value='',
-            placeholder='Briefly describe the device purpose (Optional)',
-            description='Device description',   
+            placeholder='Enter the brand or the company (Optional)',
+            description='Device brand',   
+            style=style,
+            layout=Layout(width="40%", height="30px")       
+        )
+
+        wg_model = ipw.Text(        
+            value='',
+            placeholder='Enter the model (Optional)',
+            description='Device model',   
             style=style,
             layout=Layout(width="40%", height="30px")       
         )
@@ -757,19 +765,20 @@ class DB:
 
             id = wg_id.value.strip()
             name = wg_name.value.strip()
-            description = wg_description.value.strip()
+            brand = wg_brand.value.strip()
+            model = wg_model.value.strip()
 
             with button_record_output:
                 
                 if id and name: # ensure the id and name fields are complete
-                    update_text_file(id, name, description)
+                    update_text_file(id, name, brand, model)
                 else:                    
                     print("Please enter at least an ID and a name.")
 
 
         recording.on_click(button_record_pressed)
 
-        display(wg_id,wg_name,wg_description)
+        display(wg_id,wg_name,wg_brand,wg_model)
         display(ipw.HBox([recording, button_record_output]))
 
 
@@ -1026,7 +1035,7 @@ class DB:
         Returns
         -------
         ipywidgets
-            fill in the ID and description of the lamp to be registered. 
+            fill in the ID, brand, and model of the lamp to be registered. 
         """
         
 
@@ -1041,7 +1050,7 @@ class DB:
                 return set()
             
         # Function to update the text file if the ID is unique
-        def update_text_file(ID, description):
+        def update_text_file(ID, brand, model):
             # Check if the ID already exists
             existing_lamps = get_existing_lamps()
                         
@@ -1049,11 +1058,11 @@ class DB:
                 print(f"ID '{ID}' already exists. Please use a different ID.")
             else:
                 df_lamps = self.get_lamps()
-                df_lamps = pd.concat([df_lamps, pd.DataFrame(data=[ID,description], index=['ID','description']).T])
+                df_lamps = pd.concat([df_lamps, pd.DataFrame(data=[ID,brand,model], index=['ID','brand','model']).T])
                 df_lamps = df_lamps.sort_values(by='ID')
                 df_lamps.to_csv(self.folder_db/'lamps.txt',index=False)
                
-                print(f"Added: {ID} : {description}")
+                print(f"Added: {ID} : {brand} - {model}")
 
         # Define ipython widgets
         wg_ID = ipw.Text(        
@@ -1064,14 +1073,23 @@ class DB:
             style=style,              
         )
 
-        wg_description = ipw.Text(        
+        wg_brand = ipw.Text(        
             value='',
-            placeholder='Enter a brief description',
-            description='Description', 
+            placeholder='Enter the brand / company',
+            description='Brand', 
             layout=Layout(width="40%", height="30px"),
             style=style,            
         )
 
+        wg_model = ipw.Text(        
+            value='',
+            placeholder='Enter the model',
+            description='Model', 
+            layout=Layout(width="40%", height="30px"),
+            style=style,            
+        )
+
+        
         recording = ipw.Button(
             description='Record lamp',
             disabled=False,
@@ -1089,18 +1107,19 @@ class DB:
             button_record_output.clear_output(wait=True)
 
             id = wg_ID.value.strip()            
-            description = wg_description.value.strip()
+            brand = wg_brand.value.strip()
+            model = wg_model.value.strip()
 
             with button_record_output:
 
-                if id and description: # ensure all fields are filled
-                    update_text_file(id, description)
+                if id and brand and model: # ensure all fields are filled
+                    update_text_file(id,brand,model)
                 else:                    
-                    print("Please enter all fields (ID, description)")
+                    print("Please enter all fields (ID, brand, model)")
 
         recording.on_click(button_record_pressed)
 
-        display(wg_ID,wg_description)
+        display(wg_ID,wg_brand,wg_model)
         display(ipw.HBox([recording, button_record_output]))
     
     
@@ -2137,7 +2156,7 @@ class DB:
                 return set()
             
         # Function to update the text file if the ID is unique
-        def update_text_file(ID, description):
+        def update_text_file(ID, brand, model):
             # Check if the ID already exists
             existing_standards = get_existing_standards()
                         
@@ -2145,11 +2164,11 @@ class DB:
                 print(f"ID '{ID}' already exists. Please use a different ID.")
             else:
                 df_standards = self.get_white_standards()
-                df_standards = pd.concat([df_standards, pd.DataFrame(data=[ID,description], index=['ID','description']).T])
+                df_standards = pd.concat([df_standards, pd.DataFrame(data=[ID,brand,model], index=['ID','brand','model']).T])
                 df_standards = df_standards.sort_values(by='ID')
                 df_standards.to_csv(self.folder_db/'white_standards.txt',index=False)
                
-                print(f"Added: {ID} : {description}")
+                print(f"Added: {ID} : {brand} - {model}")
 
         # Define ipython widgets
         wg_ID = ipw.Text(        
@@ -2160,10 +2179,18 @@ class DB:
             style=style,              
         )
 
-        wg_description = ipw.Text(        
+        wg_brand = ipw.Text(        
             value='',
-            placeholder='Enter a brief description',
-            description='Description', 
+            placeholder='Enter the brand or company',
+            description='Brand', 
+            layout=Layout(width="40%", height="30px"),
+            style=style,            
+        )
+
+        wg_model = ipw.Text(        
+            value='',
+            placeholder='Enter the model',
+            description='Model', 
             layout=Layout(width="40%", height="30px"),
             style=style,            
         )
@@ -2185,18 +2212,19 @@ class DB:
             button_record_output.clear_output(wait=True)
 
             id = wg_ID.value.strip()            
-            description = wg_description.value.strip()
+            brand = wg_brand.value.strip()
+            model = wg_model.value.strip()
 
             with button_record_output:
 
-                if id and description: # ensure all fields are filled
-                    update_text_file(id, description)
+                if id and brand and model: # ensure all fields are filled
+                    update_text_file(id, brand, model)
                 else:                    
-                    print("Please enter all fields (ID, description)")
+                    print("Please enter all fields (ID, brand, model)")
 
         recording.on_click(button_record_pressed)
 
-        display(wg_ID,wg_description)
+        display(wg_ID,wg_brand,wg_model)
         display(ipw.HBox([recording, button_record_output]))
     
            
@@ -3126,7 +3154,7 @@ class DB:
 
         def change_id(change):
             new_id = change.new
-            description = df_lamps.query(f'ID == "{new_id}"')['description'].values[0]            
+            description = df_lamps.query(f'ID == "{new_id}"')['model'].values[0]            
             wg_description.value = description
         
 
@@ -3639,7 +3667,7 @@ class DB:
 
         def change_id(change):
             new_id = change.new
-            description = df_standards.query(f'ID == "{new_id}"')['description'].values[0]            
+            description = df_standards.query(f'ID == "{new_id}"')['model'].values[0]            
             wg_description.value = description
         
 
