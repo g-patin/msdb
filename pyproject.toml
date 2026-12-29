@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "msdb"
-version = "0.0.9"
+version = "0.1.0"
 authors = [
   { name="Gauthier Patin", email="g.patin@monemail.com" },
 ]
@@ -23,6 +23,7 @@ dependencies = [
     "openpyxl",
     "jupyterlab",
     "ipywidgets",
+    "pandas",
 ]
 
 [project.urls]
